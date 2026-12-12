@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slowpour — coffee shop</title>
+<style>
+  :root{
+    --ink:#17221c;
+    --paper:#e9efe7;
+    --paper-2:#f4f7f1;
+    --accent:#d94335;
+    --accent-dark:#b53427;
+    --butter:#ebcb7a;
+    --muted:#5a6b60;
+    --line:#c9d4c7;
+    --ease-out:cubic-bezier(0.23,1,0.32,1);
+    --ease-in-out:cubic-bezier(0.77,0,0.175,1);
+    --ease-drawer:cubic-bezier(0.32,0.72,0,1);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.55;
+  }
+  h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:500;margin:0;}
+  p{margin:0;}
+  button{font:inherit;cursor:pointer;}
+  button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px;}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 20px;}
+
+  /* Header */
+  header{position:sticky;top:0;z-index:30;background:var(--paper);border-bottom:1px solid var(--line);}
+  .bar{display:flex;align-items:center;justify-content:space-between;height:64px;}
+  .logo{display:flex;align-items:center;gap:10px;font-family:Georgia,serif;font-size:22px;text-decoration:none;color:var(--ink);}
+  .logo svg{width:26px;height:26px;}
+  nav{display:flex;gap:22px;align-items:center;}
+  nav a{color:var(--ink);text-decoration:none;font-size:15px;}
+  .cart-btn{
+    position:relative;background:var(--ink);color:var(--paper-2);border:0;border-radius:999px;
+    padding:9px 16px;font-size:14px;font-weight:500;
+    transition:transform 160ms var(--ease-out),background-color 180ms ease;
+  }
+  .cart-btn:active{transform:scale(0.97);}
+  .badge{
+    position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;border-radius:999px;
+    background:var(--accent);color:#fff;font-size:12px;font-weight:600;line-height:20px;padding:0 5px;
+    transform:scale(1);transition:transform 180ms var(--ease-out);
+  }
+  .badge.bump{transform:scale(1.25);}
+  @media (hover:hover) and (pointer:fine){
+    .cart-btn:hover{background:#24352b;}
+    nav a:hover{color:var(--accent-dark);text-decoration:underline;text-underline-offset:4px;}
+  }
+
+  /* Hero */
+  .hero{padding:64px 0 48px;}
+  .hero-grid{display:grid;grid-template-columns:1.15fr 0.85fr;gap:40px;align-items:center;}
+  .hero h1{font-size:clamp(38px,6vw,62px);line-height:1.05;letter-spacing:-0.01em;text-wrap:balance;}
+  .hero .lede{margin-top:18px;font-size:18px;color:var(--muted);max-width:46ch;}
+  .hero-cta{display:flex;gap:12px;margin-top:28px;flex-wrap:wrap;}
+  .btn-primary{
+    background:var(--accent);color:#fff;border:0;border-radius:999px;padding:13px 24px;font-size:15px;font-weight:500;
+    transition:transform 160ms var(--ease-out),background-color 180ms ease;
+  }
+  .btn-primary:active{transform:scale(0.97);}
+  .btn-ghost{
+    background:transparent;color:var(--ink);border:1px solid var(--ink);border-radius:999px;padding:13px 24px;font-size:15px;font-weight:500;
+    transition:transform 160ms var(--ease-out),background-color 180ms ease;
+  }
+  .btn-ghost:active{transform:scale(0.97);}
+  @media (hover:hover) and (pointer:fine){
+    .btn-primary:hover{background:var(--accent-dark);}
+    .btn-ghost:hover{background:var(--paper-2);}
+  }
+  .hero-art{display:flex;justify-content:center;}
+  .hero-art svg{width:min(340px,80vw);height:auto;}
+  .steam path{
+    stroke:var(--muted);stroke-width:5;fill:none;stroke-linecap:round;
+    animation:steam 2.6s ease-in-out infinite;
+  }
+  .steam path:nth-child(2){animation-delay:0.45s;}
+  .steam path:nth-child(3){animation-delay:0.9s;}
+  @keyframes steam{
+    0%,100%{opacity:0.25;transform:translateY(3px);}
+    50%{opacity:0.9;transform:translateY(-3px);}
+  }
+
+  /* Page-load entrance: from scale(0.95)+opacity, never scale(0); one orchestrated stagger */
+  .enter{opacity:0;transform:translateY(8px) scale(0.97);}
+  .enter.in{
+    animation:enterIn 300ms var(--ease-out) forwards;
+    animation-delay:var(--d,0ms);
+  }
+  @keyframes enterIn{
+    from{opacity:0;transform:translateY(8px) scale(0.97);}
+    to{opacity:1;transform:translateY(0) scale(1);}
+  }
+
+  /* Menu tabs — clip-path color transition, no timing-function tricks */
+  .menu-section{padding:24px 0 56px;}
+  .menu-head{display:flex;align-items:end;justify-content:space-between;gap:20px;flex-wrap:wrap;}
+  .menu-head h2{font-size:34px;}
+  .menu-head p{color:var(--muted);}
+  .tabs{display:flex;gap:4px;margin:22px 0 26px;border-bottom:1px solid var(--line);overflow-x:auto;}
+  .tab{
+    position:relative;background:none;border:0;padding:10px 16px;font-size:15px;font-weight:500;color:var(--muted);
+    transition:transform 160ms var(--ease-out),color 180ms ease;
+  }
+  .tab:active{transform:scale(0.97);}
+  .tab .tab-fill{
+    position:absolute;inset:0;color:var(--accent-dark);font-weight:600;
+    display:flex;align-items:center;justify-content:center;
+    clip-path:inset(0 100% 0 0);
+    transition:clip-path 200ms var(--ease-out);
+    pointer-events:none;
+  }
+  .tab.active{color:var(--accent-dark);}
+  .tab.active .tab-fill{clip-path:inset(0 0 0 0);}
+  .tab::after{
+    content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;background:var(--accent-dark);
+    transform:scaleX(0);transition:transform 200ms var(--ease-out);
+  }
+  .tab.active::after{transform:scaleX(1);}
+
+  /* Menu cards */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px;}
+  .card{
+    position:relative;background:var(--paper-2);border:1px solid var(--line);border-radius:14px;padding:20px;
+    opacity:0;
+  }
+  .card.in{animation:cardIn 300ms var(--ease-out) forwards;animation-delay:var(--d,0ms);}
+  @keyframes cardIn{
+    from{opacity:0;transform:translateY(8px) scale(0.97);}
+    to{opacity:1;transform:translateY(0) scale(1);}
+  }
+  .card h3{font-size:20px;}
+  .card .desc{color:var(--muted);font-size:14px;margin-top:6px;min-height:44px;}
+  .card-row{display:flex;align-items:center;justify-content:space-between;margin-top:16px;}
+  .price{font-family:Georgia,serif;font-size:19px;}
+  .card-actions{display:flex;gap:8px;}
+  .btn-add{
+    background:var(--ink);color:var(--paper-2);border:0;border-radius:999px;padding:8px 15px;font-size:14px;font-weight:500;
+    transition:transform 160ms var(--ease-out),background-color 180ms ease;
+  }
+  .btn-add:active{transform:scale(0.97);}
+  .btn-detail{
+    background:none;border:1px solid var(--line);border-radius:999px;padding:8px 13px;font-size:14px;color:var(--ink);
+    transition:transform 160ms var(--ease-out),border-color 180ms ease;
+  }
+  .btn-detail:active{transform:scale(0.97);}
+  @media (hover:hover) and (pointer:fine){
+    .btn-add:hover{background:#24352b;}
+    .btn-detail:hover{border-color:var(--ink);}
+    .card{transition:transform 200ms var(--ease-out),border-color 200ms ease;}
+    .card:hover{transform:translateY(-2px);border-color:var(--muted);}
+  }
+  .card .tag{
+    display:inline-block;font-size:12px;font-weight:600;background:var(--butter);color:#4a3a08;
+    border-radius:999px;padding:2px 9px;margin-bottom:10px;
+  }
+
+  /* Detail popover — scales from its trigger, not center */
+  .popover{
+    position:absolute;left:12px;right:12px;bottom:76px;z-index:5;
+    background:var(--ink);color:var(--paper-2);border-radius:12px;padding:14px 16px;font-size:14px;
+    transform-origin:var(--transform-origin,50% 100%);
+    opacity:0;transform:scale(0.95) translateY(4px);pointer-events:none;
+    transition:opacity 160ms var(--ease-out),transform 200ms var(--ease-out);
+  }
+  .popover.open{opacity:1;transform:scale(1) translateY(0);pointer-events:auto;}
+  .popover h4{margin:0 0 4px;font-family:Georgia,serif;font-weight:500;font-size:16px;}
+  .popover p{color:#c3d0c2;}
+
+  /* Story + visit */
+  .story{padding:20px 0 64px;}
+  .story-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;}
+  .story h2{font-size:30px;margin-bottom:12px;}
+  .story p{color:var(--muted);max-width:52ch;}
+  .visit{background:var(--ink);color:var(--paper-2);border-radius:16px;padding:26px;}
+  .visit h2{font-size:24px;margin-bottom:14px;}
+  .visit dl{margin:0;display:grid;gap:10px;font-size:15px;}
+  .visit dt{color:#9db3a1;font-size:13px;}
+  .visit dd{margin:0;}
+
+  footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:14px;}
+  footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+
+  /* Cart drawer — sheet exception: up to 500ms, iOS-like curve; % translate */
+  .overlay{
+    position:fixed;inset:0;background:rgba(20,28,23,0.45);z-index:40;
+    opacity:0;pointer-events:none;transition:opacity 220ms ease;
+  }
+  .overlay.open{opacity:1;pointer-events:auto;}
+  .drawer{
+    position:fixed;top:0;right:0;height:100dvh;width:min(380px,92vw);z-index:50;
+    background:var(--paper-2);color:var(--ink);display:flex;flex-direction:column;
+    transform:translateX(100%);transition:transform 400ms var(--ease-drawer);
+  }
+  .drawer.open{transform:translateX(0);}
+  .drawer-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line);}
+  .drawer-head h2{font-size:22px;}
+  .btn-close{
+    background:none;border:1px solid var(--line);border-radius:999px;width:36px;height:36px;font-size:16px;line-height:1;
+    transition:transform 160ms var(--ease-out),border-color 180ms ease;
+  }
+  .btn-close:active{transform:scale(0.97);}
+  .drawer-items{flex:1;overflow-y:auto;padding:14px 20px;display:flex;flex-direction:column;gap:14px;}
+  .empty{color:var(--muted);padding:24px 4px;}
+  .line-item{display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .line-item .nm{font-weight:500;}
+  .line-item .pr{color:var(--muted);font-size:14px;}
+  .qty{display:flex;align-items:center;gap:8px;}
+  .qty button{
+    width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:none;font-size:15px;line-height:1;
+    transition:transform 160ms var(--ease-out);
+  }
+  .qty button:active{transform:scale(0.95);}
+  .drawer-foot{padding:18px 20px;border-top:1px solid var(--line);}
+  .total-row{display:flex;justify-content:space-between;font-family:Georgia,serif;font-size:19px;margin-bottom:14px;}
+  .btn-checkout{width:100%;}
+
+  /* Toast — Sonner-like cohesion: 400ms ease in, faster out */
+  .toast{
+    position:fixed;left:50%;bottom:24px;transform:translate(-50%,8px) scale(0.95);
+    background:var(--ink);color:var(--paper-2);border-radius:12px;padding:12px 18px;font-size:14px;font-weight:500;
+    opacity:0;pointer-events:none;z-index:60;max-width:90vw;text-align:center;
+    transition:opacity 400ms ease,transform 400ms ease;
+  }
+  .toast.in{opacity:1;transform:translate(-50%,0) scale(1);}
+  .toast.out{transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out);}
+
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    .steam path{animation:none;opacity:0.6;}
+    .enter,.card{opacity:1;transform:none;animation:none !important;}
+    .tab,.tab-fill,.tab::after,.btn-add,.btn-detail,.btn-primary,.btn-ghost,.cart-btn,.qty button,.btn-close,.badge,
+    .popover{transition-property:opacity,color,background-color,border-color;transition-duration:120ms;}
+    .drawer{transition:transform 120ms ease;}
+    .toast{transition:opacity 150ms ease;}
+    .card:hover{transform:none;}
+  }
+  @media (max-width:760px){
+    .hero-grid,.story-grid{grid-template-columns:1fr;}
+    .hero{padding:40px 0 32px;}
+    nav a{display:none;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="logo" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#17221c" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 5.5c0-1 .8-1 .8-2M12 5.5c0-1 .8-1 .8-2"/>
+      </svg>
+      Slowpour
+    </a>
+    <nav aria-label="Main">
+      <a href="#menu">Menu</a>
+      <a href="#story">Our story</a>
+      <a href="#visit">Visit</a>
+      <button class="cart-btn" id="openCart" type="button">Cart <span class="badge" id="cartBadge">0</span></button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <div class="hero-grid">
+      <div>
+        <h1 class="enter" style="--d:0ms">Coffee made slowly, in the middle of Dhaka.</h1>
+        <p class="lede enter" style="--d:50ms">Slowpour is a six-table coffee shop pouring single-origin espresso, hand-brewed filter coffee, and bakes that come out of the oven twice a day.</p>
+        <div class="hero-cta enter" style="--d:110ms">
+          <button class="btn-primary" type="button" id="seeMenuBtn">See the menu</button>
+          <button class="btn-ghost" type="button" id="orderBtn">Order for pickup</button>
+        </div>
+      </div>
+      <div class="hero-art enter" style="--d:80ms" aria-hidden="true">
+        <svg viewBox="0 0 340 300">
+          <g class="steam">
+            <path d="M120 92c-8-16 8-22 0-38"/>
+            <path d="M170 92c-8-16 8-22 0-38"/>
+            <path d="M220 92c-8-16 8-22 0-38"/>
+          </g>
+          <rect x="70" y="108" width="200" height="132" rx="14" fill="#17221c"/>
+          <rect x="70" y="108" width="200" height="34" rx="14" fill="#d94335"/>
+          <rect x="88" y="168" width="120" height="12" rx="6" fill="#e9efe7"/>
+          <rect x="88" y="192" width="80" height="10" rx="5" fill="#9db3a1"/>
+          <path d="M270 138h16a24 24 0 0 1 0 48h-16" fill="none" stroke="#17221c" stroke-width="12"/>
+          <ellipse cx="170" cy="256" rx="130" ry="12" fill="#c9d4c7"/>
+          <circle cx="74" cy="84" r="10" fill="#ebcb7a"/>
+          <circle cx="276" cy="70" r="7" fill="#d94335"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="menu-section wrap" id="menu">
+    <div class="menu-head">
+      <div>
+        <h2>Menu</h2>
+        <p>Every drink can be made with oat, soy, or regular milk at no extra charge.</p>
+      </div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Menu categories" id="tabs"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="story wrap" id="story">
+    <div class="story-grid">
+      <div>
+        <h2>Our story</h2>
+        <p>Slowpour started as a single espresso machine in a Banani garage in 2021. We still roast every Monday in small batches, and we still think a good café should be judged by its filter coffee, not its foam art.</p>
+        <p style="margin-top:12px">Beans change with the season. When a lot runs out, it runs out — we would rather cross it off the board than serve something we do not like.</p>
+      </div>
+      <div class="visit" id="visit">
+        <h2>Visit us</h2>
+        <dl>
+          <div><dt>Address</dt><dd>House 12, Road 5, Banani, Dhaka 1213</dd></div>
+          <div><dt>Hours</dt><dd>Every day, 8:00am to 10:00pm</dd></div>
+          <div><dt>Pickup orders</dt><dd>Ready in about 10 minutes. We will call your name at the counter.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Slowpour Coffee — Banani, Dhaka</span>
+    <span>Open every day, 8:00am–10:00pm</span>
+  </div>
+</footer>
+
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer" aria-label="Shopping cart" aria-hidden="true">
+  <div class="drawer-head">
+    <h2>Your cart</h2>
+    <button class="btn-close" id="closeCart" type="button" aria-label="Close cart">✕</button>
+  </div>
+  <div class="drawer-items" id="drawerItems"></div>
+  <div class="drawer-foot">
+    <div class="total-row"><span>Total</span><span id="cartTotal">৳0</span></div>
+    <button class="btn-primary btn-checkout" id="checkoutBtn" type="button">Place order</button>
+  </div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+var MENU = [
+  {id:1, cat:"coffee", name:"Espresso", desc:"Double shot of this week's roast. Short, dark, honest.", price:180, tag:"House roast", notes:"Ask for it ristretto if you like it shorter and sweeter. Decaf available."},
+  {id:2, cat:"coffee", name:"Flat white", desc:"Double shot under steamed milk with a thin cap of foam.", price:280, tag:"Most ordered", notes:"Our default roast is chocolatey with a little citrus at the end."},
+  {id:3, cat:"coffee", name:"Slowpour filter", desc:"One origin, brewed by hand at your table-side bar. Ask what is on.", price:320, tag:"Single origin", notes:"Currently a washed Ethiopian from Yirgacheffe: jasmine, peach, black tea."},
+  {id:4, cat:"coffee", name:"Iced shaken espresso", desc:"Espresso shaken hard over ice with a touch of syrup.", price:300, notes:"Add coconut water instead of milk for a lighter version."},
+  {id:5, cat:"food", name:"Banana bread", desc:"Toasted, with salted butter. Baked fresh twice a day.", price:190, tag:"Baked today", notes:"Made with overripe bananas from the market next door. Served warm."},
+  {id:6, cat:"food", name:"Cheese croissant", desc:"Flaky, filled with a little mature cheddar.", price:240, notes:"Warmed for two minutes so the cheese just melts."},
+  {id:7, cat:"food", name:"Egg & herb toast", desc:"Sourdough, soft eggs, herbs from the window boxes.", price:360, notes:"Vegetarian. Can be made with avocado instead of egg."},
+  {id:8, cat:"beans", name:"House blend, 250g", desc:"The espresso blend we serve every day. Chocolate, hazelnut.", price:650, notes:"Whole bean or ground for espresso, filter, or French press."},
+  {id:9, cat:"beans", name:"Ethiopia Yirgacheffe, 250g", desc:"This month's single origin for filter brewing at home.", price:850, tag:"Limited lot", notes:"Washed process. Best brewed light: 92°C, 1:16 ratio."}
+];
+var CATS = [["coffee","Coffee"], ["food","Food"], ["beans","Beans to take home"]];
+var cart = {};
+var activeCat = "coffee";
+var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+var grid = document.getElementById("grid");
+var tabsEl = document.getElementById("tabs");
+var badge = document.getElementById("cartBadge");
+var toastEl = document.getElementById("toast");
+var toastTimer = null;
+
+function fmt(n){ return "৳" + n.toLocaleString("en-IN"); }
+
+function showToast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.remove("out");
+  toastEl.classList.add("in");
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){
+    toastEl.classList.add("out");
+    toastEl.classList.remove("in");
+    setTimeout(function(){ toastEl.classList.remove("out"); }, 220);
+  }, 2600);
+}
+
+function renderTabs(){
+  tabsEl.innerHTML = "";
+  CATS.forEach(function(c){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "tab" + (c[0] === activeCat ? " active" : "");
+    b.setAttribute("role","tab");
+    b.setAttribute("aria-selected", c[0] === activeCat ? "true" : "false");
+    b.innerHTML = c[1] + '<span class="tab-fill" aria-hidden="true">' + c[1] + "</span>";
+    b.addEventListener("click", function(){
+      if (activeCat === c[0]) return;
+      activeCat = c[0];
+      renderTabs();
+      renderGrid();
+    });
+    tabsEl.appendChild(b);
+  });
+}
+
+function renderGrid(){
+  grid.innerHTML = "";
+  var items = MENU.filter(function(m){ return m.cat === activeCat; });
+  items.forEach(function(m, i){
+    var card = document.createElement("article");
+    card.className = "card";
+    card.style.setProperty("--d", (i * 45) + "ms");
+    card.innerHTML =
+      (m.tag ? '<span class="tag">' + m.tag + "</span>" : "") +
+      "<h3>" + m.name + "</h3>" +
+      '<p class="desc">' + m.desc + "</p>" +
+      '<div class="card-row"><span class="price">' + fmt(m.price) + "</span>" +
+      '<span class="card-actions">' +
+      '<button type="button" class="btn-detail">Details</button>' +
+      '<button type="button" class="btn-add">Add</button>' +
+      "</span></div>" +
+      '<div class="popover" role="note"><h4>' + m.name + "</h4><p>" + m.notes + "</p></div>";
+    var pop = card.querySelector(".popover");
+    var detailBtn = card.querySelector(".btn-detail");
+    detailBtn.addEventListener("click", function(){
+      var wasOpen = pop.classList.contains("open");
+      document.querySelectorAll(".popover.open").forEach(function(p){ p.classList.remove("open"); });
+      if (wasOpen) return;
+      var cr = card.getBoundingClientRect();
+      var br = detailBtn.getBoundingClientRect();
+      var x = Math.round(((br.left + br.width / 2 - cr.left) / cr.width) * 100);
+      pop.style.setProperty("--transform-origin", x + "% 100%");
+      pop.classList.add("open");
+    });
+    card.querySelector(".btn-add").addEventListener("click", function(){
+      cart[m.id] = (cart[m.id] || 0) + 1;
+      renderCart();
+      showToast("Added " + m.name + " to your cart");
+      badge.classList.add("bump");
+      setTimeout(function(){ badge.classList.remove("bump"); }, 200);
+    });
+    grid.appendChild(card);
+    requestAnimationFrame(function(){ card.classList.add("in"); });
+  });
+}
+
+function cartCount(){
+  return Object.keys(cart).reduce(function(s,k){ return s + cart[k]; }, 0);
+}
+function cartSum(){
+  return Object.keys(cart).reduce(function(s,k){
+    var m = MENU.filter(function(x){ return x.id === Number(k); })[0];
+    return s + m.price * cart[k];
+  }, 0);
+}
+
+function renderCart(){
+  badge.textContent = cartCount();
+  document.getElementById("cartTotal").textContent = fmt(cartSum());
+  var box = document.getElementById("drawerItems");
+  var ids = Object.keys(cart);
+  if (!ids.length){
+    box.innerHTML = '<p class="empty">Your cart is empty. Add a drink from the menu and it will show up here.</p>';
+    return;
+  }
+  box.innerHTML = "";
+  ids.forEach(function(id){
+    var m = MENU.filter(function(x){ return x.id === Number(id); })[0];
+    var row = document.createElement("div");
+    row.className = "line-item";
+    row.innerHTML =
+      "<div><div class='nm'>" + m.name + "</div><div class='pr'>" + fmt(m.price) + " each</div></div>" +
+      "<span class='qty'><button type='button' data-act='dec' aria-label='Remove one " + m.name + "'>−</button>" +
+      "<span>" + cart[id] + "</span>" +
+      "<button type='button' data-act='inc' aria-label='Add one " + m.name + "'>+</button></span>";
+    row.querySelector("[data-act=inc]").addEventListener("click", function(){ cart[id]++; renderCart(); });
+    row.querySelector("[data-act=dec]").addEventListener("click", function(){
+      cart[id]--;
+      if (cart[id] <= 0) delete cart[id];
+      renderCart();
+    });
+    box.appendChild(row);
+  });
+}
+
+var drawer = document.getElementById("drawer");
+var overlay = document.getElementById("overlay");
+function openCart(){
+  drawer.classList.add("open");
+  overlay.classList.add("open");
+  drawer.setAttribute("aria-hidden","false");
+  document.getElementById("closeCart").focus();
+}
+function closeCart(){
+  drawer.classList.remove("open");
+  overlay.classList.remove("open");
+  drawer.setAttribute("aria-hidden","true");
+}
+document.getElementById("openCart").addEventListener("click", openCart);
+document.getElementById("orderBtn").addEventListener("click", openCart);
+document.getElementById("closeCart").addEventListener("click", closeCart);
+overlay.addEventListener("click", closeCart);
+document.addEventListener("keydown", function(e){
+  if (e.key === "Escape"){
+    closeCart();
+    document.querySelectorAll(".popover.open").forEach(function(p){ p.classList.remove("open"); });
+  }
+});
+document.getElementById("checkoutBtn").addEventListener("click", function(){
+  if (!Object.keys(cart).length){
+    showToast("Your cart is empty — add something from the menu first");
+    return;
+  }
+  var n = cartCount();
+  cart = {};
+  renderCart();
+  closeCart();
+  showToast("Order placed — " + n + (n === 1 ? " item" : " items") + " will be ready at the counter in about 10 minutes");
+});
+document.getElementById("seeMenuBtn").addEventListener("click", function(){
+  document.getElementById("menu").scrollIntoView({behavior: reduced ? "auto" : "smooth"});
+});
+
+window.addEventListener("load", function(){
+  document.querySelectorAll(".enter").forEach(function(el){ el.classList.add("in"); });
+});
+renderTabs();
+renderGrid();
+renderCart();
+</script>
+</body>
+</html>
